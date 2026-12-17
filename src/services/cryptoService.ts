@@ -13,7 +13,6 @@ export interface EncryptedPayload {
   tagLength: number; // 128 bits
   algo: string; // 'AES-GCM'
   timestamp: string;
-  sha256Plaintext: string;
   sha256Ciphertext: string;
 }
 
@@ -60,37 +59,15 @@ export function bufferToHex(buffer: ArrayBuffer | Uint8Array): string {
  * Generate a cryptographically secure 256-bit AES-GCM key
  */
 export async function generateAesGcmKey(): Promise<CryptoKey> {
-  if (!window.crypto || !window.crypto.subtle) {
+  if (!globalThis.crypto || !globalThis.crypto.subtle) {
     throw new Error('Web Crypto API (subtle) is not supported in this environment.');
   }
-  return await window.crypto.subtle.generateKey(
+  return await globalThis.crypto.subtle.generateKey(
     {
       name: 'AES-GCM',
       length: 256,
     },
-    true, // extractable
-    ['encrypt', 'decrypt']
-  );
-}
-
-/**
- * Export a CryptoKey to raw base64 string
- */
-export async function exportKeyToBase64(key: CryptoKey): Promise<string> {
-  const raw = await window.crypto.subtle.exportKey('raw', key);
-  return bufferToBase64(raw);
-}
-
-/**
- * Import a CryptoKey from raw base64 string
- */
-export async function importKeyFromBase64(base64: string): Promise<CryptoKey> {
-  const raw = base64ToBuffer(base64);
-  return await window.crypto.subtle.importKey(
-    'raw',
-    raw as unknown as BufferSource,
-    { name: 'AES-GCM', length: 256 },
-    true,
+    false, // ephemeral and non-extractable
     ['encrypt', 'decrypt']
   );
 }
@@ -107,17 +84,25 @@ export async function computeSha256(data: string | ArrayBuffer | Uint8Array): Pr
   } else {
     buffer = data as unknown as BufferSource;
   }
-  const digest = await window.crypto.subtle.digest('SHA-256', buffer);
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', buffer);
   return bufferToHex(digest);
 }
 
+function requireDiagnosticKey(key: CryptoKey) {
+  if (key.extractable || key.algorithm.name !== 'AES-GCM' ||
+      (key.algorithm as AesKeyAlgorithm).length !== 256) {
+    throw new Error('Expected a non-extractable AES-GCM-256 key');
+  }
+}
+
 /**
- * Real client-side AES-GCM-256 encryption
+ * Local diagnostic only. No key exchange or persistent storage.
  */
 export async function encryptWithAesGcm(
   plaintext: string | ArrayBuffer | Uint8Array,
   key: CryptoKey
 ): Promise<EncryptedPayload> {
+  requireDiagnosticKey(key);
   let plainBuffer: Uint8Array;
   if (typeof plaintext === 'string') {
     plainBuffer = new TextEncoder().encode(plaintext);
@@ -128,9 +113,9 @@ export async function encryptWithAesGcm(
   }
 
   // 96-bit (12-byte) initialization vector as recommended by NIST SP 800-38D
-  const iv = window.crypto.getRandomValues(new Uint8Array(12));
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
 
-  const cipherBuffer = await window.crypto.subtle.encrypt(
+  const cipherBuffer = await globalThis.crypto.subtle.encrypt(
     {
       name: 'AES-GCM',
       iv: iv as unknown as BufferSource,
@@ -140,7 +125,6 @@ export async function encryptWithAesGcm(
     plainBuffer as unknown as BufferSource
   );
 
-  const sha256Plain = await computeSha256(plainBuffer);
   const sha256Cipher = await computeSha256(cipherBuffer);
 
   return {
@@ -149,7 +133,6 @@ export async function encryptWithAesGcm(
     tagLength: 128,
     algo: 'AES-GCM-256',
     timestamp: new Date().toISOString(),
-    sha256Plaintext: sha256Plain,
     sha256Ciphertext: sha256Cipher,
   };
 }
@@ -161,14 +144,18 @@ export async function decryptWithAesGcm(
   payload: EncryptedPayload,
   key: CryptoKey
 ): Promise<{ text: string; raw: Uint8Array }> {
+  requireDiagnosticKey(key);
   const iv = base64ToBuffer(payload.iv);
+  if (payload.algo !== 'AES-GCM-256' || iv.length !== 12 || payload.tagLength !== 128) {
+    throw new Error('Invalid AES-GCM envelope');
+  }
   const ciphertext = base64ToBuffer(payload.ciphertext);
 
-  const decryptedBuffer = await window.crypto.subtle.decrypt(
+  const decryptedBuffer = await globalThis.crypto.subtle.decrypt(
     {
       name: 'AES-GCM',
       iv: iv as unknown as BufferSource,
-      tagLength: payload.tagLength || 128,
+      tagLength: 128,
     },
     key,
     ciphertext as unknown as BufferSource
@@ -181,14 +168,14 @@ export async function decryptWithAesGcm(
 
 /**
  * Cryptographic Memory Scrubbing:
- * Overwrites sensitive buffer with zeros to prevent memory extraction
+ * Only clears this view. Copies and engine-managed memory may remain.
  */
 export function zeroizeBuffer(buffer: Uint8Array): void {
   buffer.fill(0);
 }
 
 /**
- * Real Tamper-Evident SHA-256 Audit Hash Chain
+ * Legacy browser simulation only. The server owns the governance audit chain.
  */
 export async function calculateAuditBlockHash(
   index: number,
@@ -259,8 +246,8 @@ export async function testWebAuthnPasskey(): Promise<{
 
   // Attempt real credential creation or explain iframe limitation
   try {
-    const challenge = window.crypto.getRandomValues(new Uint8Array(32));
-    const userId = window.crypto.getRandomValues(new Uint8Array(16));
+    const challenge = globalThis.crypto.getRandomValues(new Uint8Array(32));
+    const userId = globalThis.crypto.getRandomValues(new Uint8Array(16));
 
     const credential = (await navigator.credentials.create({
       publicKey: {
@@ -271,7 +258,7 @@ export async function testWebAuthnPasskey(): Promise<{
         },
         user: {
           id: userId,
-          name: 'sovereign.contributor@communityos.net',
+          name: 'demo@example.org',
           displayName: 'Sovereign Contributor',
         },
         pubKeyCredParams: [
@@ -292,7 +279,7 @@ export async function testWebAuthnPasskey(): Promise<{
         platformAuthenticatorAvailable: platformAvailable,
         credentialCreated: true,
         credentialId: bufferToHex(new Uint8Array(credential.rawId)).slice(0, 32) + '...',
-        details: 'Hardware-backed biometric passkey attested successfully via WebAuthn Level 3.',
+        details: 'Browser created a credential. No server attestation was verified.',
       };
     }
   } catch (err: any) {
@@ -353,7 +340,7 @@ export async function runCryptoDiagnosticsSuite(): Promise<{
   const memoryScrubPass = sensitiveBuffer.every((byte) => byte === 0);
 
   return {
-    webCryptoAvailable: !!window.crypto?.subtle,
+    webCryptoAvailable: !!globalThis.crypto?.subtle,
     aesGcmLatencyMs: Number(encDuration.toFixed(2)),
     sha256LatencyMs: Number(hashDuration.toFixed(2)),
     memoryScrubPass,

@@ -59,7 +59,6 @@ export interface Post {
     iv: string;
     ciphertext: string;
     algo: string;
-    sha256Plaintext: string;
     sha256Ciphertext: string;
   };
   disappearingIn?: string;

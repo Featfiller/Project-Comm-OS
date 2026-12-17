@@ -148,11 +148,11 @@ export const CommunityWorkspace: React.FC<CommunityWorkspaceProps> = ({
           iv: enc.iv,
           ciphertext: enc.ciphertext,
           algo: enc.algo,
-          sha256Plaintext: enc.sha256Plaintext,
           sha256Ciphertext: enc.sha256Ciphertext,
         };
       } catch (err) {
-        console.warn('Real encryption fallback:', err);
+        window.alert('Local encryption test failed. Post cancelled.');
+        return;
       }
     }
 
@@ -200,7 +200,7 @@ export const CommunityWorkspace: React.FC<CommunityWorkspaceProps> = ({
             </h1>
             {currentChannel.isEncrypted && (
               <span className="text-[11px] text-teal-400 font-mono flex items-center gap-1">
-                <Lock className="w-3 h-3" /> E2EE Verified
+                <Lock className="w-3 h-3" /> Sample channel
               </span>
             )}
           </div>
@@ -447,7 +447,7 @@ export const CommunityWorkspace: React.FC<CommunityWorkspaceProps> = ({
                     className="rounded bg-slate-950 border-slate-700 text-indigo-600 focus:ring-0"
                   />
                   <Lock className="w-3.5 h-3.5 text-teal-400" />
-                  <span>E2E Encrypted</span>
+                  <span>Test AES locally (posts remain readable)</span>
                 </label>
 
                 <div className="flex items-center gap-1 text-slate-400">

@@ -6,10 +6,8 @@
 import React, { useState, useEffect } from 'react';
 import {
   generateAesGcmKey,
-  exportKeyToBase64,
   encryptWithAesGcm,
   decryptWithAesGcm,
-  computeSha256,
   testWebAuthnPasskey,
   runCryptoDiagnosticsSuite,
   verifyAuditChain,
@@ -71,12 +69,11 @@ export const SecurityVault: React.FC<SecurityVaultProps> = ({
   // File Encryption / Decryption state
   const [selectedFileName, setSelectedFileName] = useState<string>('blueprint_draft.txt');
   const [filePlaintext, setFilePlaintext] = useState<string>(
-    'Community OS Sovereign Core Protocol:\n- Zero-knowledge encryption: AES-GCM-256\n- Client-authoritative key custody\n- Ephemeral Double Ratchet for async channels\n- Verified at timestamp: ' + new Date().toISOString()
+    'Community OS local encryption sample — ' + new Date().toISOString()
   );
   const [activeCryptoKey, setActiveCryptoKey] = useState<CryptoKey | null>(null);
-  const [exportedKeyBase64, setExportedKeyBase64] = useState<string>('');
   const [encryptedPayload, setEncryptedPayload] = useState<EncryptedPayload | null>(null);
-  const [decryptedResult, setDecryptedResult] = useState<{ text: string; hashMatch: boolean } | null>(null);
+  const [decryptedResult, setDecryptedResult] = useState<{ text: string } | null>(null);
   const [isEncrypting, setIsEncrypting] = useState(false);
   const [isDecrypting, setIsDecrypting] = useState(false);
 
@@ -94,8 +91,6 @@ export const SecurityVault: React.FC<SecurityVaultProps> = ({
       try {
         const key = await generateAesGcmKey();
         setActiveCryptoKey(key);
-        const b64 = await exportKeyToBase64(key);
-        setExportedKeyBase64(b64);
 
         // Build genuine initial cryptographic blocks
         const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
@@ -216,7 +211,6 @@ export const SecurityVault: React.FC<SecurityVaultProps> = ({
       if (!key) {
         key = await generateAesGcmKey();
         setActiveCryptoKey(key);
-        setExportedKeyBase64(await exportKeyToBase64(key));
       }
       const payload = await encryptWithAesGcm(filePlaintext, key);
       setEncryptedPayload(payload);
@@ -278,11 +272,8 @@ export const SecurityVault: React.FC<SecurityVaultProps> = ({
     setIsDecrypting(true);
     try {
       const res = await decryptWithAesGcm(encryptedPayload, activeCryptoKey);
-      const computedPlainHash = await computeSha256(res.text);
-      const hashMatch = computedPlainHash === encryptedPayload.sha256Plaintext;
       setDecryptedResult({
         text: res.text,
-        hashMatch,
       });
     } catch (err) {
       console.error('Decryption error:', err);
@@ -352,7 +343,7 @@ export const SecurityVault: React.FC<SecurityVaultProps> = ({
           <div>
             <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
               <Lock className="w-5 h-5 text-teal-400" />
-              Zero-Knowledge Privacy Vault & Verified Cryptography
+              Local cryptography experiments and sample events
             </h1>
             <p className="text-xs text-slate-400 mt-1">
               End-to-end verified with the native Web Crypto API (<code className="text-teal-300 font-mono">window.crypto.subtle</code>), WebAuthn FIDO2 attestation, and SHA-256 Merkle audit chains.
@@ -424,11 +415,11 @@ export const SecurityVault: React.FC<SecurityVaultProps> = ({
                   WebAuthn FIDO2 Passkey
                 </span>
                 <span className={`text-xs font-mono ${passkeyStatus.tested ? 'text-emerald-400' : 'text-slate-400'}`}>
-                  {passkeyStatus.tested ? 'Attested' : 'Ready'}
+                  {passkeyStatus.tested ? 'Test run' : 'Ready'}
                 </span>
               </div>
               <p className="text-xs text-slate-400 leading-relaxed">
-                Hardware-backed credentials bound to device Secure Enclave (TouchID, FaceID, or YubiKey). Eliminates passwords and credential stuffing.
+                Browser credential creation experiment. No server registration or attestation verification.
               </p>
               <div className="p-2 rounded bg-slate-950 border border-slate-800 text-[11px] text-slate-400">
                 {passkeyStatus.details}
@@ -441,7 +432,7 @@ export const SecurityVault: React.FC<SecurityVaultProps> = ({
               className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white rounded-lg text-xs font-medium flex items-center justify-center gap-2 transition-colors mt-2"
             >
               {passkeyStatus.loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Fingerprint className="w-3.5 h-3.5" />}
-              <span>{passkeyStatus.loading ? 'Querying Authenticator...' : 'Attest Hardware Token'}</span>
+              <span>{passkeyStatus.loading ? 'Querying Authenticator...' : 'Create test credential'}</span>
             </button>
           </div>
 
@@ -488,7 +479,7 @@ export const SecurityVault: React.FC<SecurityVaultProps> = ({
                 Client-authoritative AES-GCM-256 session key generated natively via <code className="text-teal-300">crypto.subtle</code> in browser memory.
               </p>
               <div className="p-2 rounded bg-slate-950 border border-slate-800 text-[10px] font-mono text-slate-300 truncate">
-                {exportedKeyBase64 ? `Raw Base64: ${exportedKeyBase64.slice(0, 32)}...` : 'Generating key...'}
+                {activeCryptoKey ? 'Non-exportable. Rotating or leaving loses access to downloads.' : 'Generating key...'}
               </div>
             </div>
 
@@ -496,11 +487,12 @@ export const SecurityVault: React.FC<SecurityVaultProps> = ({
               onClick={async () => {
                 const newKey = await generateAesGcmKey();
                 setActiveCryptoKey(newKey);
-                setExportedKeyBase64(await exportKeyToBase64(newKey));
+                setEncryptedPayload(null);
+                setDecryptedResult(null);
               }}
               className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium transition-colors"
             >
-              Rotate Key (Simulate Double Ratchet)
+              Rotate key and discard previous result
             </button>
           </div>
         </div>
@@ -582,7 +574,7 @@ export const SecurityVault: React.FC<SecurityVaultProps> = ({
                     </div>
                   </div>
                   <div className="text-[10px] text-slate-400 truncate">
-                    <span className="text-slate-500">SHA-256 Plaintext Hash:</span> {encryptedPayload.sha256Plaintext}
+                    <span className="text-slate-500">SHA-256 Ciphertext Hash:</span> {encryptedPayload.sha256Ciphertext}
                   </div>
 
                   <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
@@ -617,7 +609,7 @@ export const SecurityVault: React.FC<SecurityVaultProps> = ({
                   <div className="flex items-center justify-between text-emerald-300 font-semibold">
                     <span className="flex items-center gap-1.5">
                       <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                      Decryption & SHA-256 Integrity Verified
+                      AES-GCM authentication passed
                     </span>
                     <button
                       onClick={handleDownloadRestoredFile}
