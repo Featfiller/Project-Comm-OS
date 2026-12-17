@@ -1,0 +1,66 @@
+{
+  "entities": {
+    "userProfile": {
+      "title": "UserProfile",
+      "description": "User profile representation in Community OS with digital wellbeing metrics.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "description": "User email address" },
+        "displayName": { "type": "string", "description": "Display name of the user" },
+        "avatar": { "type": "string", "description": "Avatar image URL" },
+        "role": { "type": "string", "description": "Community role designation" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Account registration timestamp" }
+      },
+      "required": ["uid", "email", "displayName"]
+    },
+    "communityPost": {
+      "title": "CommunityPost",
+      "description": "A collaborative post or announcement published within a community channel.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique post identifier" },
+        "communityId": { "type": "string", "description": "Parent community ID" },
+        "channelId": { "type": "string", "description": "Channel identifier" },
+        "authorUid": { "type": "string", "description": "Author UID" },
+        "authorName": { "type": "string", "description": "Author display name" },
+        "content": { "type": "string", "maxLength": 10000, "description": "Post textual content or encrypted payload" },
+        "type": { "type": "string", "description": "Post format type", "enum": ["text", "announcement", "poll", "reel"] },
+        "isEncrypted": { "type": "boolean", "description": "Whether message payload is encrypted client-side" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" }
+      },
+      "required": ["id", "communityId", "authorUid", "content", "type"]
+    },
+    "sharedDriveResource": {
+      "title": "SharedDriveResource",
+      "description": "Google Drive document or workspace file selected via Google Picker.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Google Drive File ID" },
+        "name": { "type": "string", "maxLength": 256, "description": "File name" },
+        "mimeType": { "type": "string", "description": "MIME type" },
+        "url": { "type": "string", "description": "Direct web link to Drive resource" },
+        "iconUrl": { "type": "string", "description": "Drive file icon preview link" },
+        "selectedByUid": { "type": "string", "description": "User UID who attached the Drive resource" },
+        "selectedByName": { "type": "string", "description": "User name who attached the Drive resource" },
+        "communityId": { "type": "string", "description": "Target community ID" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Attachment timestamp" }
+      },
+      "required": ["id", "name", "mimeType", "url", "selectedByUid"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "userProfile",
+      "description": "User profile collection isolated by user ID"
+    },
+    "/communities/{communityId}/posts/{postId}": {
+      "schema": "communityPost",
+      "description": "Public and collaborative posts within each community"
+    },
+    "/communities/{communityId}/driveFiles/{fileId}": {
+      "schema": "sharedDriveResource",
+      "description": "Google Drive documents selected via Google Picker shared with the community"
+    }
+  }
+}

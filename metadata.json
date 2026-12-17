@@ -1,0 +1,6 @@
+{
+  "name": "Community OS",
+  "description": "The world's most advanced AI-powered community collaboration operating system, uniting communication, productivity, creator studio, and organizational memory with privacy and mental wellbeing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
