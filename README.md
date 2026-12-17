@@ -1,6 +1,18 @@
-# Community OS · Local governance prototype
+# Community OS
 
-A small organisation can decide who may read and change a shared note, then inspect what happened. This reviewer build uses sample accounts on a single machine. No cloud account, API keys, or seeded identities are required.
+[![Community OS checks](https://github.com/Featfiller/Project-Comm-OS/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Featfiller/Project-Comm-OS/actions/workflows/check.yml)
+
+Community OS helps small groups decide who can access shared work, inspect decisions and review progress together. The prototype runs on one computer using React, Express and SQLite. No cloud account or API keys are needed.
+
+## Review in five minutes
+
+1. **Check access.** Follow the setup below. Use two separate browser profiles. Register an owner and a viewer, create an organisation, invite the viewer and accept. Share a resource, then revoke access and refresh the viewer.
+2. **Inspect the evidence.** Open Security Vault as the owner, filter recent events and verify the audit chain. [Read the trust limits](docs/THREAT_MODEL.md). A database administrator could rewrite both history and its local checkpoint.
+3. **Review progress.** Enter two organisational goals, meet one and leave the other unfinished. Compare the two accounts in Acti-Roll before and after the owner shares the optional report.
+
+**Review without installing** · [Browser walkthrough code](tests/browser.cjs) · [Access-control tests](tests/workflow.test.ts) · [Verified Phase 2 run](https://github.com/Featfiller/Project-Comm-OS/actions/runs/50185125159) · [12-month plan](docs/COMMUNITY-ROADMAP.md)
+
+Use fictional data. Email addresses are unverified and local records are unencrypted. This is a prototype for evaluation on loopback only.
 
 ## Community experience
 
@@ -29,6 +41,6 @@ Optional shell variables are PORT and COMM_DATA. The default database is .commun
 
 - [Baseline](docs/BASELINE.md) and [phase report](docs/RELEASE.md)
 - [Architecture](docs/ARCHITECTURE.md), [roles](docs/SECURITY_MODEL.md), [threat model](docs/THREAT_MODEL.md) and [cryptography](docs/CRYPTO.md)
-- [Test output](docs/RESULTS.txt) and [contribution guide](CONTRIBUTING.md)
+- [Historical Phase 1 test output](docs/RESULTS.txt) and [contribution guide](CONTRIBUTING.md)
 
 The original wider application remains in src/App.tsx and its components. The reviewer entry point mounts the focused Community Workspace and Security Vault. Cloud sign-in, Drive, legacy SQL, wellbeing, AI and other experimental screens are disconnected. No resources are forwarded to AI. The release checklist covers the work required before any remote deployment. No public licence has been selected.
