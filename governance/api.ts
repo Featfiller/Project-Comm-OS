@@ -1,3 +1,4 @@
+import { initPlans, plans } from './plans.ts';
 import express from 'express';
 import { randomBytes, createHash, scrypt, timingSafeEqual } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -11,8 +12,8 @@ const derive = (password:string,salt:string) => new Promise<Buffer>((resolve,rej
     (err,key)=>err ? reject(err) : resolve(key)));
 const cookie = {httpOnly:true,sameSite:'strict' as const,path:'/'};
 const duration = 8*3600000;
-const operations = new Set('register login logout me profile home createOrg respond invite role remove overview createResource read edit share revoke audit'.split(' '));
-const scoped = new Set('invite role remove overview createResource read edit share revoke audit'.split(' '));
+const operations = new Set('journal writeNote deleteNote register login logout me profile home createOrg respond invite role remove overview createResource read edit share revoke audit stats addGoal progress publishReview conversation sendMessage pending cancelInvite'.split(' '));
+const scoped = new Set('invite role remove overview createResource read edit share revoke audit stats addGoal progress publishReview conversation sendMessage pending cancelInvite'.split(' '));
 function fail(status:number,message:string):never { throw Object.assign(new Error(message),{status}); }
 function nameOf(name:unknown) {
   if(typeof name !== 'string' || !name.trim() || name.includes('\0') || name.trim().length>80)
@@ -32,6 +33,7 @@ export function createApp(db:DatabaseSync) {
     ) STRICT;`);
   initWorkspace(db);
   initAudit(db);
+  initPlans(db);
   const app=express();
   app.disable('x-powered-by');
   app.use((req,res,next)=>{
@@ -82,6 +84,7 @@ export function createApp(db:DatabaseSync) {
             user={id:Number(row.lastInsertRowid),name,email};
           } else if(!user || !key || !timingSafeEqual(key,Buffer.from(user.hash,'hex'))) fail(401,'Invalid email or password.');
           actor=Number(user.id);
+
           issued=token();
           db.prepare('DELETE FROM sessions WHERE digest=? OR expires<=?').run(session,Date.now());
           db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(digest(issued),actor,Date.now()+duration);
@@ -90,6 +93,7 @@ export function createApp(db:DatabaseSync) {
           user=db.prepare('SELECT u.id,u.email,u.name FROM sessions s JOIN users u ON s.user=u.id WHERE s.digest=? AND s.expires>?').get(session,Date.now());
           if(!user) fail(401,'Sign in to continue.');
           actor=Number(user.id);
+          if(b.expectedUser!==undefined&&b.expectedUser!==actor) fail(401,'Account changed. Refresh this tab.');
           if(scoped.has(action)) {
             if(!positive(b.org)) fail(400,'Select an organisation.');
             if(db.prepare('SELECT id FROM orgs WHERE id=?').get(b.org)) org=b.org;
@@ -98,6 +102,13 @@ export function createApp(db:DatabaseSync) {
             if(['role','remove','share','revoke'].includes(action) && positive(b.user)) target+=' member:'+b.user;
           }
           switch(action) {
+            case 'stats': case 'addGoal': case 'progress': case 'publishReview': case 'conversation': case 'sendMessage': case 'pending': case 'cancelInvite': case 'journal': case 'writeNote': case 'deleteNote':
+              result=plans(db,actor,action,b);
+              if(action==='sendMessage'||action==='conversation'||(['addGoal','progress'].includes(action)&&b.personal===true)){
+                org=null; target='private';
+              }
+              if(action==='publishReview') target='period:'+b.period;
+              break;
             case 'me': result=user; break;
             case 'profile':
               user.name=nameOf(b.name);
@@ -118,7 +129,7 @@ export function createApp(db:DatabaseSync) {
               if(action==='respond') target+=b.accept?' accepted':' declined';
           }
         }
-        if(!['me','home','overview'].includes(action) && !(action==='audit' && !result.valid))
+        if(!['me','home','overview','stats','journal','conversation','pending'].includes(action) && !(action==='audit' && !result.valid))
           record(db,org,actor,action,target,'success');
         db.exec('COMMIT');
         if(issued) res.cookie('comm',issued,{...cookie,maxAge:duration});

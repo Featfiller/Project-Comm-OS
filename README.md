@@ -2,6 +2,14 @@
 
 A small organisation can decide who may read and change a shared note, then inspect what happened. This reviewer build uses sample accounts on a single machine. No cloud account, API keys, or seeded identities are required.
 
+## Community experience
+
+Start on Home after joining an organisation. Plan weekly, monthly and annual goals, keep a personal diary, exchange room messages or DMs, and explore a monthly or annual Acti-Roll. Use the account menu for lighting, colours, type and reading size.
+
+[Demo guide, privacy limits and 12-month roadmap](docs/COMMUNITY-ROADMAP.md)
+
+Existing installations should stop the server and back up the local data folder before upgrading. The server creates additional SQLite tables on startup. Keep real personal or confidential data out of this prototype.
+
 ## Start on Windows, macOS or Linux
 
 Install Node.js 24 LTS with npm. Extract the ZIP fully and open a terminal in the folder containing package.json. Run each command on a separate line.

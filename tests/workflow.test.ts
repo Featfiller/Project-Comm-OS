@@ -163,3 +163,62 @@ test('Account, role, resource and audit history persist after reopening an isola
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('Planning, publication, journal and message boundaries',async t=>{
+  const {client}=await serve(t);
+  const a=client(),b=client(),c=client(),outside=client();
+  const owner=await a.post('register',account('Owner'));
+  const peer=await b.post('register',account('Peer'));
+  const third=await c.post('register',account('Other'));
+  await outside.post('register',account('Outside'));
+  const {id:org}=await a.post('createOrg',{name:'Community'});
+  const other=(await a.post('createOrg',{name:'Neighbourhood'})).id;
+  for(const [user,who] of [[peer,b],[third,c]] as const){
+    const {id}=await a.post('invite',{org,email:user.email,role:'Viewer'});
+    await a.post('invite',{org,email:user.email,role:'Viewer'},409);
+    assert.equal((await a.post('pending',{org})).length,1);
+    await who.post('respond',{invite:id,accept:true});
+  }
+  await b.post('pending',{org},403);
+  const p={org,personal:false,period:'2026-12'};
+  const goal={...p,title:'Visits',target:4,due:'2026-12-09',cadence:'Weekly'};
+  await outside.post('stats',p,403);
+  await b.post('addGoal',goal,403);
+  await a.post('addGoal',{...goal,due:'2026-02-30'},400);
+  await a.post('addGoal',goal);
+  const g=(await a.post('stats',p)).goals[0];
+  const review={...p,versions:[[g.id,g.version]]};
+  assert.equal((await b.post('stats',p)).goals.length,0);
+  await b.post('publishReview',review,403);
+  await a.post('publishReview',review);
+  assert.equal((await b.post('stats',p)).goals.length,1);
+  await a.post('progress',{...p,id:g.id,version:1,actual:2});
+  await a.post('publishReview',review,409);
+  assert.equal((await b.post('stats',p)).goals.length,0);
+  await b.post('addGoal',{...goal,personal:true});
+  assert.equal((await a.post('stats',{...p,personal:true})).goals.length,0);
+  await a.post('addGoal',{...goal,personal:true});
+  assert.equal((await a.post('stats',{...p,org:other,personal:true})).goals.length,0);
+  await b.post('writeNote',{day:goal.due,note:'For me only'});
+  assert.deepEqual(await a.post('journal'),[]);
+  const note=(await b.post('journal'))[0];
+  await a.post('deleteNote',{id:note.id},404);
+  await b.post('deleteNote',{id:note.id});
+  await a.post('sendMessage',{org,peer:peer.id,body:'Direct'});
+  await b.post('sendMessage',{org,peer:null,body:'Public'});
+  assert.deepEqual((await b.post('conversation',{org,peer:owner.id})).map((m:any)=>m.body),['Direct']);
+  assert.deepEqual(await c.post('conversation',{org,peer:peer.id}),[]);
+  assert.deepEqual((await c.post('conversation',{org,peer:null})).map((m:any)=>m.body),['Public']);
+  await a.post('remove',{org,user:peer.id});
+  await b.post('conversation',{org,peer:null},403);
+  assert.equal((await a.post('audit',{org})).valid,true);
+});
+
+test('Stale tabs cannot submit a diary note into another account',async t=>{
+  const {client}=await serve(t);
+  const a=client(),b=client();
+  const old=await a.post('register',account('First'));
+  await b.post('register',account('Second'));
+  await b.post('writeNote',{expectedUser:old.id,day:'2026-12-17',note:'stale draft'},401);
+  assert.deepEqual(await b.post('journal'),[]);
+});

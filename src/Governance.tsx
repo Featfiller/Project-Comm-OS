@@ -1,3 +1,6 @@
+import {Hub} from './Hub';
+import {useLook,Editor,Pending,Guide} from './Extras';
+import {House,Target,NotebookPen,MessagesSquare,GalleryHorizontalEnd,LifeBuoy} from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowRight, Building2, CircleUserRound, FileText, FolderOpen, Layers,
@@ -25,8 +28,8 @@ const permissions = {
   Viewer: 'Read resources shared with you. Editing and sharing are restricted.',
 };
 const brand = <div className="brand"><Layers />Community OS</div>;
-const tabs = ['Resources', 'Members', 'Security Vault'] as const;
-const icons = [FolderOpen, Users, ShieldCheck];
+const tabs = ['Home','Goals','Diary','Messages','Resources','Members','Acti-Roll','Security Vault','Comm Guide'] as const;
+const icons = [House,Target,NotebookPen,MessagesSquare,FolderOpen,Users,GalleryHorizontalEnd,ShieldCheck,LifeBuoy];
 type Page = typeof tabs[number] | 'Account' | 'Organisations';
 type RequestBody = Record<string, unknown>;
 const fields = (e: FormEvent<HTMLFormElement>) => {
@@ -49,15 +52,28 @@ export default function Governance() {
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
 
+  const look=useLook(me?.id);
+  const [query,search]=useState('');
+  const [filter,choose]=useState('');
+  const [date,setDate]=useState('');
   const current = home.orgs.find(o => o.id === org);
   const role = current?.role;
   const manager = role === 'Owner' || role === 'Administrator';
   const members = overview?.members || [];
   const person = (id: number) => members.find(m => m.id === id)?.name || 'Account #' + id;
+  const matches=(s:string)=>s.toLowerCase().includes(query.trim().toLowerCase());
+  const find=(name:string)=><label>Search {name}<input type="search" value={query} onChange={e=>search(e.target.value)}/></label>;
+  const events=audit?.events.filter(e=>(!filter||e.outcome===filter)&&(!date||e.time.startsWith(date))&&matches([e.action,e.target,person(e.actor)].join(' ')))||[];
+  function exportEvents(){
+    const rows=events.map(e=>[e.seq,e.time,e.actor,e.action,e.target,e.outcome]);
+    const csv=['Sequence,Time UTC,Account ID,Action,Target,Result',...rows.map(r=>r.map(v=>'"'+String(v).replace(/^[=+@-]/,"'  const roles:").replaceAll('"','""')+'"').join(','))].join('\\r\\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='recent-events.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);
+  }
   const roles: Role[] = role === 'Owner' ? ['Viewer', 'Editor', 'Administrator'] : ['Viewer', 'Editor'];
   const manageItem = manager || (item?.owner === me?.id && role === 'Editor');
 
   function clearSession() {
+    search("");choose("");setDate("");
     setMe(undefined);
     setHome({ orgs: [], invites: [] });
     setOrg(0);
@@ -72,7 +88,7 @@ export default function Governance() {
   async function api<T>(action: string, body: RequestBody = {}): Promise<T> {
     const r = await fetch('/api/' + action, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body), cache: 'no-store',
+      body: JSON.stringify({...body,expectedUser:me?.id}), cache: 'no-store',
     });
     if (r.status === 401) clearSession();
     const json = await r.json();
@@ -95,6 +111,7 @@ export default function Governance() {
   }
 
   async function reload(next = page, selected = org, resourceId?: number) {
+    search("");choose("");setDate("");
     setAudit(undefined);
     setOverview(undefined);
     setItem(undefined);
@@ -131,7 +148,7 @@ export default function Governance() {
         const user = await response.json();
         if (active) {
           setMe(user);
-          await reload('Resources');
+          await reload('Home');
         }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : 'Please refresh.');
@@ -171,7 +188,7 @@ export default function Governance() {
             const data = fields(e);
             run(async () => {
               setMe(await api<User>(register ? 'register' : 'login', data));
-              await reload('Resources');
+              await reload('Home');
             });
           }}>
             {register && <label>Display name<input name="name" autoComplete="name" required maxLength={80}/></label>}
@@ -191,15 +208,15 @@ export default function Governance() {
     </div>
   </main>;
 
-  return <fieldset className="shell" disabled={busy}>
+  return <fieldset className="shell" data-tone={look.tone} style={look.style} disabled={busy}>
     <header>{brand}<div className="row">
-      <button onClick={() => go('Account')}><CircleUserRound/>{me.name}</button>
+      <button onClick={() => go('Account')}><span className="avatar">{me.name.slice(0,1).toUpperCase()}</span>{me.name}</button>
       <button onClick={() => run(async () => { await api('logout'); clearSession(); })}><LogOut/>Sign out</button>
     </div></header>
     <div className="layout">
       <aside>
         <small>Organisation</small>
-        {current && <select aria-label="Switch organisation" value={org} onChange={e => go('Resources', +e.target.value)}>
+        {current && <select aria-label="Switch organisation" value={org} onChange={e => go('Home', +e.target.value)}>
           {home.orgs.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
         </select>}
         <nav>
@@ -218,6 +235,10 @@ export default function Governance() {
         </div>
         {status}
         {home.invites.length > 0 && page !== 'Organisations' && <button onClick={() => go('Organisations')}>Review invitations ({home.invites.length})</button>}
+        {page==='Account'&&look.panel}
+        {page==='Comm Guide'&&<Guide/>}
+        {overview&&current&&['Home','Goals','Diary','Messages','Acti-Roll'].includes(page)&&
+          <Hub key={org+'-'+page+'-'+revision} org={org} owner={role==='Owner'} community={current.name} api={api} name={me.name} user={me.id} people={members} resources={overview.resources.length} page={page} open={next=>go(next)}/>}
         {page === 'Account' && <section>
           <p>Signed in as {me.email} · Account #{me.id}</p>
           <form onSubmit={e => {
@@ -231,7 +252,7 @@ export default function Governance() {
         {page === 'Organisations' && <>
           <section><h2>Your organisations</h2>
             {!home.orgs.length && <p>Create an organisation or ask an owner to invite {me.email}. Refresh to check for invitations.</p>}
-            {home.orgs.map(o => <button key={o.id} className="line" onClick={() => go('Resources', o.id)}>{o.name}<b>{o.role}</b><ArrowRight/></button>)}
+            {home.orgs.map(o => <button key={o.id} className="line" onClick={() => go('Home', o.id)}>{o.name}<b>{o.role}</b><ArrowRight/></button>)}
           </section>
           <section><h2>Invitations</h2>
             {!home.invites.length && <p>No pending invitations.</p>}
@@ -244,7 +265,7 @@ export default function Governance() {
               const data = fields(e);
               run(async () => {
                 const result = await api<{id:number}>('createOrg', data);
-                await reload('Resources', result.id);
+                await reload('Home', result.id);
               }, 'Organisation created. You are the owner.');
             }}>
               <label>Organisation name<input name="name" required maxLength={100}/></label>
@@ -260,10 +281,12 @@ export default function Governance() {
               <label>Role<select name="role">{roles.map(r => <option key={r}>{r}</option>)}</select></label>
               <button className="primary">Invite member</button>
             </form>
+            <Pending key={revision} api={api} org={org} cancel={id=>change('cancelInvite',{id},'Invitation withdrawn.')}/>
           </section>}
           <section><h2>Members ({members.length})</h2>
-            {members.map(m => <div className="line row" key={m.id}>
-              <strong>{m.name} #{m.id} {m.id === me.id && '(you)'}</strong>
+            <div className="choices">{find('members')}<label>Role filter<select value={filter} onChange={e=>choose(e.target.value)}><option value="">All roles</option>{Object.keys(permissions).map(r=><option key={r}>{r}</option>)}</select></label></div>
+            {members.filter(m=>matches(m.name)&&(!filter||filter===m.role)).map(m => <div className="line row" key={m.id}>
+              <strong>{m.name} #{m.id} {m.id === me.id && '(you)'}<p>{permissions[m.role]}</p></strong>
               {manager && roles.includes(m.role) ? <>
                 <select aria-label={'Role for ' + m.name} value={m.role}
                   onChange={e => change('role', { user:m.id, role:e.target.value }, 'Role updated.')}>
@@ -282,7 +305,8 @@ export default function Governance() {
               {role !== 'Viewer' && <button className="primary" onClick={() => { setCreating(true); setMessage(''); }}><Plus/>New resource</button>}
             </div>
             {!overview.resources.length && <p>{role === 'Viewer' ? 'Nothing shared with you yet. Refresh after a member grants access.' : 'Create your first resource. Owners and administrators have access automatically.'}</p>}
-            {overview.resources.map(r => <button key={r.id} className="line" onClick={() => go('Resources', org, r.id)}>
+            {find('resources')}
+            {overview.resources.filter(r=>matches(r.title+' '+person(r.owner))).map(r => <button key={r.id} className="line" onClick={() => go('Resources', org, r.id)}>
               <FileText/><strong>{r.title}</strong>Owner · {person(r.owner)}<ArrowRight/>
             </button>)}
           </section> : <section>
@@ -301,11 +325,12 @@ export default function Governance() {
               }, 'Resource saved.');
             }}>
               <label>Title<input name="title" defaultValue={item?.title} maxLength={150} required/></label>
-              <label>Content<textarea name="content" rows={6} defaultValue={item?.content} maxLength={20000}/></label>
+              <Editor initial={item?.content}/>
               <button className="primary">{item ? 'Save changes' : 'Create resource'}</button>
             </form>}
           </section>}
           {item && <section><h2>Resource access</h2><p>The resource owner and the organisation’s owners and administrators have access. Save edits before changing access.</p>
+            {!members.some(m=>m.id!==item.owner&&['Viewer','Editor'].includes(m.role))&&<p>There are no editors or viewers to share with yet.</p>}
             {members.filter(m => m.id !== item.owner && ['Editor','Viewer'].includes(m.role)).map(m => {
               const shared = item.shares.includes(m.id);
               return <div className="row line" key={m.id}><strong>{m.name} #{m.id}</strong>{m.role}<b>{shared ? 'Shared' : 'No access'}</b>
@@ -328,8 +353,11 @@ export default function Governance() {
             </section>
             <section><h2>Recent events</h2>
               <p>{audit.events.filter(e => e.outcome === 'denied').length} denied among the {audit.events.length} events shown</p>
-              {audit.events.map(e => <div className="row line" key={e.seq}>
-                <span>#{e.seq}</span><strong>{e.action} · {e.target}</strong>
+              <div className="choices">{find('names and actions')}<label>Outcome<select value={filter} onChange={e=>choose(e.target.value)}><option value="">All outcomes</option><option>success</option><option>denied</option></select></label>
+              <label>Date (UTC)<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label></div>
+              <button onClick={exportEvents}>Export {events.length} rows · CSV</button>
+              {events.map(e => <div className="row line" key={e.seq}>
+                <span>#{e.seq}</span><strong>{e.action.replace(/([A-Z])/g,' $1').toLowerCase()} · {e.target.replaceAll(':',' #')}</strong>
                 <span>{e.actor ? person(e.actor) + ' #' + e.actor : 'Unknown'}</span>
                 <time>{new Date(e.time).toLocaleString()}</time>
                 <b className={e.outcome === 'denied' ? 'bad' : ''}>{e.outcome}</b>
