@@ -47,13 +47,13 @@ export function answerGuide(db: DatabaseSync, user: number, input: Record<string
     return {...base, status: 'unknown', answer: 'I can explain access rules. I cannot retrieve private messages, diary entries or credentials.',
       suggestions: role ? ['Who can see my messages?', 'Who can read my diary?'] : starters};
   }
-  if (/^(?:what(?:s| is) my role|who am i|my role|what (?:can i do|are my permissions)|what access do i have)$/.test(q)) {
+  if (/^(?:what(?:s| is) my (?:role|permission level)|who am i|my role|what (?:can i do|are my permissions)|what access do i have|which features are available to me)$/.test(q)) {
     return role ? reply('Your role here is ' + role + '. ' + permissions[role], [open('Members')], ['How do I invite someone?', 'How do I share a note?', 'How do I check history?'])
       : reply('You have no selected organisation. Create one or accept an invitation to get a role.', [open('Organisations')]);
   }
   if (role && typeof org === 'number') {
     const search = question.trim().match(/^(?:find|search(?: for)?|look up)\s+(?:resources?|documents?|notes?)\s*(?::|\b(?:named|called|about|for)\s+)\s*(.+)$/i);
-    const counts = /^(?:how many|number of|count|show me how many)\b.*\b(?:resources?|documents?|members?|people)\b/.test(q);
+    const counts = /^(?:how many|number of|count|show me how many) (?:visible |current |group |team )?(?:resources?|documents?|members?|people)(?: (?:are there|are here|do we have|can i see|do i have|are (?:in|on) (?:this|my|our|the) (?:group|team|organi[sz]ation|community)))?$/.test(q);
     if (search || counts) {
       // Reuse the same title-only, scope-filtered projection as the Resources screen.
       const overview = workspace(db,user,'overview',{org}) as {members: unknown[]; resources: {id:number;title:string}[]};

@@ -9,7 +9,7 @@ export const basics: Topic[] = [
       'Select your organisation to open Home. Your role determines what you can change.',
       'Try a personal goal, send a message or open Resources to see work you have access to.'
     ],
-    questions: ['Where should I start?', 'What is Community OS?', 'I am new here', 'How does Comm OS work?', 'Give me a tour', 'Set up my workspace'],
+    questions: ['Where should I start?', 'What is Community OS?', 'I am new here', 'How does Comm OS work?', 'How do I use Comm OS?', 'Give me a tour', 'Set up my workspace'],
     next: 'create-org'
   },
   {
@@ -31,7 +31,7 @@ export const basics: Topic[] = [
   {
     id: 'switch', page: 'Organisations', title: 'Switch communities',
     text: 'Use Switch organisation above the navigation or open a group from Your organisations. This takes you to its Home. Save unfinished edits first. Roles, resources, messages and goals can differ between groups. Your diary follows your account.',
-    questions: ['How do I switch organisations?', 'Change community', 'Where are my teams?', 'Open another group', 'Move between workspaces']
+    questions: ['How do I switch organisations?', 'Change community', 'Where are my teams?', 'Open another group', 'Move between workspaces', 'How do I see my groups?']
   },
   {
     id: 'profile', page: 'Account', title: 'Update your profile',
@@ -41,8 +41,8 @@ export const basics: Topic[] = [
   },
   {
     id: 'appearance', page: 'Account', title: 'Adjust appearance and reading size',
-    text: 'Open your name → Account → Appearance. Lighting offers System, Light and Dark. You can also change Typeface, Reading size, Accent and the colour of your initial avatar. Settings are saved for this account in this browser.',
-    questions: ['How do I turn on dark mode?', 'Change my theme', 'Make the text bigger', 'Can I change the font?', 'Change avatar colour', 'Adjust appearance', 'Where is lighting?']
+    text: 'Open your name → Account → Appearance. Lighting offers System, Light and Dark. You can also change Typeface, Reading size, Accent and the colour of your initial avatar. Custom logo uploads are unavailable. Settings are saved for this account in this browser.',
+    questions: ['How do I turn on dark mode?', 'Change my theme', 'Make the text bigger', 'Can I change the font?', 'Change avatar colour', 'Adjust appearance', 'Where is lighting?', 'How can I add my own logo?']
   },
   {
     id: 'sign-in', page: 'Account', title: 'Sign in and switch accounts',
@@ -61,10 +61,16 @@ export const basics: Topic[] = [
     questions: ['Where is my data stored?', 'Is my data encrypted?', 'How do I back up Comm OS?', 'Is it safe to use real information?', 'Does this sync with the cloud?', 'Is my data private?']
   },
   {
+    id: 'close-account', page: 'Account', title: 'Sign out and account removal',
+    text: 'Sign out ends the current session. Community OS has no self-service account deletion or account export in this version. A manager removing you from one organisation does not delete your account or your personal diary. Ask the local operator about stored information.',
+    questions: ['Can I delete my account?', 'How do I close my profile?', 'Can I download all my data?', 'Does signing out delete my data?', 'Can I erase my account?'],
+    next: 'storage'
+  },
+  {
     id: 'guide', page: 'Comm Guide', title: 'What the guide can do',
     text: 'Ask about a screen or a task. I can explain permissions, check visible counts and find resource titles in your selected organisation. Use an Open button to continue in the app. I cannot make changes, search private conversations or read diary entries.',
     steps: ['Try “How many members do we have?” or “Find resource: meeting notes”.', 'Try “What next?” for a related step. Clear chat removes the on-screen conversation.'],
-    questions: ['What can you do?', 'Who are you?', 'How do I use Comm Guide?', 'What is OmniGuide?', 'Can you perform actions for me?', 'What do you know about me?']
+    questions: ['What can you do?', 'Who are you?', 'How do I use Comm Guide?', 'What is OmniGuide?', 'Can you perform actions for me?', 'What do you know about me?', 'Where can I get help?']
   },
   {
     id: 'limits', page: 'Comm Guide', title: 'Features outside this release',

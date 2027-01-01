@@ -38,7 +38,9 @@ test('Natural questions, follow-ups and ambiguous terms preserve role boundaries
     ['How can I share a file?', 'share'], ['Send a private message', 'direct-message'],
     ['Can I change the owner of this group?', 'ownership'], ['How do I check denied access?', 'audit-filter'],
     ['Who opened my file?', 'audit-filter'], ['Can I make a voice call?', 'limits'],
-    ['What does Acti Roll do?', 'acti-roll'], ['Where is the settings menu?', 'profile']
+    ['What does Acti Roll do?', 'acti-roll'], ['Where is the settings menu?', 'profile'],
+    ['Can I delete a message?', 'message-limits'], ['How do I upload a file?', 'resource-limits'],
+    ['How do I see my groups?', 'switch'], ['Can I delete my account?', 'close-account']
   ]) assert.equal(match(q).topic?.id, id, q);
   assert.equal(match('What next?', 'invite').topic?.id, 'pending');
   assert.equal(match('Then what?', 'personal-goal').topic?.id, 'progress');

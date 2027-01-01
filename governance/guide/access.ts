@@ -4,7 +4,7 @@ import type { Topic } from './schema.ts';
 const inviteQuestions = [
   'How do I invite someone?', 'How do I add a new member?', 'Can I invite a teammate by email?',
   'Where is the invite member button?', 'How do I send an invitation?', 'Who can invite people?',
-  'How do I add a friend to the group?'
+  'How do I add a friend to the group?', 'How do I invite somebody?'
 ];
 const pendingQuestions = [
   'How do I withdraw a pending invitation?', 'Can I cancel an invite?', 'Where are sent invitations?',
@@ -35,6 +35,36 @@ const vaultQuestions = [
 ];
 
 export const access: Topic[] = [
+  {
+    id: 'role-list', page: 'Members', title: 'Compare member roles',
+    text: 'Every member can message the group, keep a diary and set personal goals. The organisation role determines what you can change for other people.',
+    steps: [
+      'The Owner manages membership, resources, audit history, organisation goals and publication of reviewed reports.',
+      'Administrators can manage Editors and Viewers, work with all resources and inspect audit history.',
+      'Editors can create resources, manage access to their own items and edit items shared with them.',
+      'Viewers can read items available to them. Ask a manager if you need editing rights.'
+    ],
+    questions: ['What roles are there?', 'What can each role do?', 'How are editors different from viewers?', 'What can an admin do?', 'What are the permission levels?', 'What rights do owners have?'],
+    next: 'role-change'
+  },
+  {
+    id: 'denied', page: 'Members', title: 'Troubleshoot an access denial',
+    text: 'Check the account and selected organisation, then choose Refresh. A change in membership, role or sharing can affect access immediately.',
+    steps: [
+      'Open Members and find the row marked (you). Check your role and permissions.',
+      'For a missing resource, ask its owner or an organisation manager to check your share.',
+      'For other restricted tasks, use the Role filter to find the Owner or an Administrator. Contact them directly in Messages with the task and approximate time. Leave out sensitive details.'
+    ],
+    questions: ['Why was my access denied?', 'Permission denied', 'Why is a button missing?', 'How do I contact the administrator?', 'I lost access', 'Where can I get permission?'],
+    next: 'role-list'
+  },
+  {
+    id: 'resource-limits', page: 'Resources', title: 'Resource formats and deletion',
+    text: 'Resources stores a title and plain text. This version has no file upload, PDF reader, folder tree, version recovery or Delete resource button. Use New resource to write or paste sample text if your role allows it.',
+    steps: ['To stop sharing a resource with a particular person, check Resource access on that resource. Removing a share cannot recall a copy.', 'For sensitive content, contact the operator of this local installation.'],
+    questions: ['Can I delete a document?', 'How do I upload a PDF?', 'Can I add a photo?', 'Can I attach a spreadsheet?', 'How do I restore a previous version?', 'Can I make folders?', 'How do I delete a resource?'],
+    next: 'resource-access'
+  },
   {
     id: 'members', page: 'Members', title: 'Find a member or an administrator',
     text: 'Members lists people in the selected organisation. Each row shows a name, account number, role and permission summary.',

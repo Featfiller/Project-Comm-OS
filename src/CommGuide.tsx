@@ -61,7 +61,13 @@ export function CommGuide({api, org, page, role, open}: Props) {
     try {
       const reply = await api<GuideReply>('guide', {org:org || undefined, page, question, previousId:last?.id});
       if (request !== sequence.current) return;
-      setTurns(old => [...(last && last.role === reply.role ? old.slice(-11) : []), {question, reply}]);
+      // Do not retain previously returned title lists across permission checks.
+      setTurns(old => {
+        const history = last?.role === reply.role
+          ? old.filter(turn => !turn.reply.links.some(link => link.resourceId)).slice(-11)
+          : [];
+        return [...history, {question, reply}];
+      });
     } catch (e) {
       if (request !== sequence.current) return;
       setTurns([]);

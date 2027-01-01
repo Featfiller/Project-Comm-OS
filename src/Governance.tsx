@@ -223,7 +223,7 @@ export default function Governance() {
     if (help && link.page === page && !link.resourceId) { setHelp(false); return; }
     const unsaved = Array.from(document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
       'main form :is(input, textarea):not(dialog *)'
-    )).some(field => field.value !== field.defaultValue);
+    )).some(field => field.value !== (field.name === 'content' ? item?.content ?? '' : field.defaultValue));
     if (help && unsaved &&
         !confirm('Leave this page? Unsaved changes may be lost.')) return;
     setHelp(false);
