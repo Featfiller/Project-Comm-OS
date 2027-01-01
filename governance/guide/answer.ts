@@ -32,7 +32,7 @@ export function answerGuide(db: DatabaseSync, user: number, input: Record<string
   const current = typeof org === 'number' ? roleOf(db,org,user) : null;
   if (org !== undefined && !roles.includes(current as Role)) reject(403,'Organisation membership required.');
   const role = current as Role | null;
-  const base = {role, engine, links: [], suggestions: []};
+  const base: Pick<GuideReply, 'role' | 'engine' | 'links' | 'suggestions'> = {role, engine, links: [], suggestions: []};
   const q = normalize(question);
   const starters = role
     ? ['What is my role?', 'How do I track a goal?', 'How do I find a resource?']
@@ -72,8 +72,9 @@ export function answerGuide(db: DatabaseSync, user: number, input: Record<string
     if (/^(?:how many (?:of )?(?:our |my |team |organisation |personal )?(?:goals|targets)(?: (?:have (?:we|i) (?:reached|met)|are (?:complete|done)))?|(?:show |check )?(?:my|our|team|personal) (?:goal )?progress)(?: this (?:month|year))?$/.test(q)) {
       const personal = /\b(my|personal|i)\b/.test(q);
       const period = new Date().toISOString().slice(0,q.endsWith('year') ? 4 : 7);
-      const stats = plans(db,user,'stats',{org,personal,period}) as {goals:{actual:number;target:number}[]; detailed:boolean};
-      const done = stats.goals.filter(g => g.actual >= g.target).length;
+      const stats = plans(db,user,'stats',{org,personal,period});
+      if (!('goals' in stats) || !stats.goals) throw new Error('Goal summary unavailable.');
+      const done = stats.goals.filter(g => Number(g.actual) >= Number(g.target)).length;
       const label = (personal ? 'Your personal goals' : 'Organisation goals') + ' due in ' + period + ' (UTC). ';
       return reply(label + (stats.detailed ? done + ' of ' + stats.goals.length + ' reached.' :
         done + ' completed. Only completed goals are visible until the Owner shares the report.'),
