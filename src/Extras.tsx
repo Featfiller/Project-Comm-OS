@@ -49,19 +49,3 @@ export function Pending({api,org,cancel}:{api:Function;org:number;cancel:(id:num
   return <>{rows.map(i=><div key={i.id} className="line row"><strong>{i.name} · {i.role} · Pending</strong>
     <button onClick={()=>confirm('Withdraw invitation for '+i.name+'?')&&cancel(i.id)}>Withdraw</button></div>)}</>;
 }
-
-export function Guide(){
-  const topics=[
-    ['How do I invite someone?','Ask them to register first. Open Members, enter the registered email and choose a role. They accept under Organisations.'],
-    ['How do I share a note?','Open Resources, choose the note and save edits. In Resource access, choose Share beside an editor or viewer. Owners and administrators already have access.'],
-    ['How do I track a goal?','Open Goals and choose My activity. Pick a date in the selected period, add a target and update the achieved quantity. Owners can also plan for the organisation.'],
-    ['How do I review our month?','In Acti-Roll, choose a period and play the story. On the last slide choose Explore analytics. The owner can release the full report.'],
-    ['Who can see my messages?','Everyone in the organisation can read the room. Direct threads are limited to the participants in the app. Database operators can read stored content.'],
-    ['How do I check history?','Owners and administrators can open Security Vault, verify the audit chain and filter the recent events.']
-  ];
-  const [q,ask]=useState('');
-  return <section><h2>Comm Guide</h2><p>Local help · Search the walkthroughs</p>
-    <input aria-label="Find help" placeholder="Try “goals” or “share”" value={q} onChange={e=>ask(e.target.value)}/>
-    {topics.filter(t=>t.join(' ').toLowerCase().includes(q.toLowerCase().trim())).map(([title,body])=><details key={title} className="line"><summary>{title}</summary><p>{body}</p></details>)}
-  </section>;
-}

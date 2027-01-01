@@ -1,3 +1,4 @@
+import { answerGuide } from './guide/answer.ts';
 import { initPlans, plans } from './plans.ts';
 import express from 'express';
 import { randomBytes, createHash, scrypt, timingSafeEqual } from 'node:crypto';
@@ -12,7 +13,7 @@ const derive = (password:string,salt:string) => new Promise<Buffer>((resolve,rej
     (err,key)=>err ? reject(err) : resolve(key)));
 const cookie = {httpOnly:true,sameSite:'strict' as const,path:'/'};
 const duration = 8*3600000;
-const operations = new Set('journal writeNote deleteNote register login logout me profile home createOrg respond invite role remove overview createResource read edit share revoke audit stats addGoal progress publishReview conversation sendMessage pending cancelInvite'.split(' '));
+const operations = new Set('guide journal writeNote deleteNote register login logout me profile home createOrg respond invite role remove overview createResource read edit share revoke audit stats addGoal progress publishReview conversation sendMessage pending cancelInvite'.split(' '));
 const scoped = new Set('invite role remove overview createResource read edit share revoke audit stats addGoal progress publishReview conversation sendMessage pending cancelInvite'.split(' '));
 function fail(status:number,message:string):never { throw Object.assign(new Error(message),{status}); }
 function nameOf(name:unknown) {
@@ -109,6 +110,7 @@ export function createApp(db:DatabaseSync) {
               }
               if(action==='publishReview') target='period:'+b.period;
               break;
+            case 'guide': result=answerGuide(db,actor,b); break;
             case 'me': result=user; break;
             case 'profile':
               user.name=nameOf(b.name);
@@ -129,7 +131,7 @@ export function createApp(db:DatabaseSync) {
               if(action==='respond') target+=b.accept?' accepted':' declined';
           }
         }
-        if(!['me','home','overview','stats','journal','conversation','pending'].includes(action) && !(action==='audit' && !result.valid))
+        if(!['guide','me','home','overview','stats','journal','conversation','pending'].includes(action) && !(action==='audit' && !result.valid))
           record(db,org,actor,action,target,'success');
         db.exec('COMMIT');
         if(issued) res.cookie('comm',issued,{...cookie,maxAge:duration});

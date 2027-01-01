@@ -1,0 +1,42 @@
+.entry-help { margin-top: 22px; color: var(--muted); font-size: 14px; }
+.entry-help summary { cursor: pointer; color: var(--accent); }
+.shell .comm-guide { max-width: 840px; margin-inline: auto; padding: clamp(15px, 3vw, 30px); }
+.guide-header { gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.guide-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--mist); color: var(--accent); }
+.guide-icon svg { width: 28px; height: 28px; }
+.guide-meta { font-size: .86em; color: var(--muted); }
+.guide-intro { padding-block: clamp(16px,3vw,28px) 4px; }
+.guide-intro h3 { font: normal clamp(24px,3vw,36px)/1.15 Georgia,serif; letter-spacing: -.035em; }
+.guide-options { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.shell .guide-options button { font-size: .92em; font-weight: 500; text-align: left; padding: 8px 12px; border-radius: 20px; color: var(--accent); }
+.guide-log { position: relative; max-height: min(51dvh, 570px); overflow: auto; overscroll-behavior: contain; }
+.guide-log article { padding: 16px 6px 18px; }
+.guide-question { padding: 10px 16px; border-radius: 15px 15px 3px 15px; width: fit-content; margin-left: auto; max-width: 90%; background: var(--mist); }
+.guide-answer { margin-top: 14px; }
+.guide-answer strong { display: flex; align-items: center; gap: 7px; color: var(--accent); }
+.guide-answer p { color: var(--ink); }
+.guide-answer ol { list-style: decimal; padding-inline-start: 24px; margin-top: 10px; }
+.guide-answer li { margin-bottom: 7px; padding-inline-start: 4px; }
+.guide-answer li::marker { color: var(--accent); font-weight: 600; }
+.guide-answer .row:not(:empty) { margin-top: 14px; }
+.shell .guide-answer .row button { text-align: left; color: var(--accent); background: var(--mist); border-color: transparent; }
+.shell .guide-answer .row button:hover { border-color: var(--accent); }
+.comm-guide form { max-width: none; gap: 9px; margin-top: 16px; }
+.guide-composer { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
+.shell .guide-composer input { font-size: max(1em,16px); }
+.shell .guide-composer button { min-height: 46px; }
+.guide-browse { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
+.guide-browse summary { font-weight: 600; color: var(--accent); }
+.shell .guide-dialog { margin: auto; position: fixed; inset: 0; width: min(650px,95vw); max-width: 95vw; max-height: 90dvh; padding: 0; border: 0; border-radius: 18px; background: var(--panel); color: var(--ink); }
+.guide-dialog::backdrop { background: #20151bc4; }
+.guide-dialog .comm-guide { margin: 0; }
+.guide-dialog .guide-header { padding-right: 42px; }
+.shell .guide-dismiss { position: absolute; top: 14px; right: 12px; padding: 9px; border: 0; }
+.guide-dialog .guide-log { max-height: 42dvh; }
+@media (max-width: 540px) {
+  .guide-header .guide-icon { width: 34px; height: 34px; }
+  .guide-icon svg { width: 22px; height: 22px; }
+  .shell .guide-header button { font-size: 13px; padding: 7px; }
+  .guide-options { gap: 6px; }
+  .guide-question { max-width: 96%; }
+}
