@@ -7,3 +7,6 @@ coverage/
 .env*
 !.env.example
 .community/
+
+# Optional local OmniGuide plugin
+.omniguide/

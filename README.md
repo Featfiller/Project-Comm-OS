@@ -18,6 +18,8 @@ Use fictional data. Email addresses are unverified and local records are unencry
 
 Start on Home after joining an organisation. Plan weekly, monthly and annual goals, keep a personal diary, exchange room messages or DMs, and explore a monthly or annual Acti-Roll. Use the account menu for lighting, colours, type and reading size.
 
+Open **Comm Guide** after signing in, even before joining a group. **Ask OmniGuide** offers help for the current screen, directions based on your role and read-only lookups for visible resources and progress. [Try the guide and check which search engine is active](docs/COMM-GUIDE.md).
+
 [Demo guide, privacy limits and 12-month roadmap](docs/COMMUNITY-ROADMAP.md)
 
 Existing installations should stop the server and back up the local data folder before upgrading. The server creates additional SQLite tables on startup. Keep real personal or confidential data out of this prototype.
@@ -43,4 +45,4 @@ Optional shell variables are PORT and COMM_DATA. The default database is .commun
 - [Architecture](docs/ARCHITECTURE.md), [roles](docs/SECURITY_MODEL.md), [threat model](docs/THREAT_MODEL.md) and [cryptography](docs/CRYPTO.md)
 - [Historical Phase 1 test output](docs/RESULTS.txt) and [contribution guide](CONTRIBUTING.md)
 
-The original wider application remains in src/App.tsx and its components. The reviewer entry point mounts the focused Community Workspace and Security Vault. Cloud sign-in, Drive, legacy SQL, wellbeing, AI and other experimental screens are disconnected. No resources are forwarded to AI. The release checklist covers the work required before any remote deployment. No public licence has been selected.
+The original wider application remains in src/App.tsx and its components. The reviewer entry point mounts the focused Community Workspace and Security Vault. Cloud sign-in, Drive, legacy SQL, wellbeing, cloud AI and other experimental screens are disconnected. The guide runs locally. The release checklist covers the work required before any remote deployment. No public licence has been selected.

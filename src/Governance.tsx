@@ -1,5 +1,7 @@
 import {Hub} from './Hub';
-import {useLook,Editor,Pending,Guide} from './Extras';
+import {useLook,Editor,Pending} from './Extras';
+import { CommGuide, GuideDialog } from './CommGuide';
+import type { Destination, Role, Page } from '../governance/guide/schema';
 import {House,Target,NotebookPen,MessagesSquare,GalleryHorizontalEnd,LifeBuoy} from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
@@ -7,7 +9,6 @@ import {
   Lock, LogOut, Plus, RefreshCw, ShieldCheck, Users
 } from 'lucide-react';
 
-type Role = 'Owner' | 'Administrator' | 'Editor' | 'Viewer';
 type Entry = { id: number; name: string; role: Role };
 type User = { id: number; name: string; email: string };
 type Home = { orgs: Entry[]; invites: Entry[] };
@@ -30,7 +31,6 @@ const permissions = {
 const brand = <div className="brand"><Layers />Community OS</div>;
 const tabs = ['Home','Goals','Diary','Messages','Resources','Members','Acti-Roll','Security Vault','Comm Guide'] as const;
 const icons = [House,Target,NotebookPen,MessagesSquare,FolderOpen,Users,GalleryHorizontalEnd,ShieldCheck,LifeBuoy];
-type Page = typeof tabs[number] | 'Account' | 'Organisations';
 type RequestBody = Record<string, unknown>;
 const fields = (e: FormEvent<HTMLFormElement>) => {
   e.preventDefault();
@@ -38,6 +38,7 @@ const fields = (e: FormEvent<HTMLFormElement>) => {
 };
 
 export default function Governance() {
+  const [help, setHelp] = useState(false);
   const [register, setRegister] = useState(false);
   const [me, setMe] = useState<User>();
   const [home, setHome] = useState<Home>({ orgs: [], invites: [] });
@@ -73,6 +74,7 @@ export default function Governance() {
   const manageItem = manager || (item?.owner === me?.id && role === 'Editor');
 
   function clearSession() {
+    setHelp(false);
     search("");choose("");setDate("");
     setMe(undefined);
     setHome({ orgs: [], invites: [] });
@@ -111,6 +113,7 @@ export default function Governance() {
   }
 
   async function reload(next = page, selected = org, resourceId?: number) {
+    setHelp(false);
     search("");choose("");setDate("");
     setAudit(undefined);
     setOverview(undefined);
@@ -121,6 +124,10 @@ export default function Governance() {
     const active = data.orgs.find(o => o.id === selected) || data.orgs[0];
     setOrg(active?.id || 0);
     setRevision(n => n + 1);
+    if (next === 'Comm Guide') {
+      setPage(next);
+      return;
+    }
     if (next === 'Account' || next === 'Organisations' || !active) {
       setPage(next === 'Account' ? next : 'Organisations');
       return;
@@ -203,11 +210,26 @@ export default function Governance() {
             setError(''); setRegister(!register);
           }}>{register ? 'Sign in' : 'Create account'}</button></p>
         </fieldset>
+        <details className="entry-help"><summary>Getting started with Community OS</summary>
+          <p>Create an account with a fictional email and a unique test password of 12 to 128 characters. If someone has invited you, use the account registered on the same installation.</p>
+          <p>After signing in, open Organisations for invitations or choose Comm Guide to ask OmniGuide for help.</p>
+        </details>
         <div className="foot"><Lock/> Local prototype · Use sample data only</div>
       </div>
     </div>
   </main>;
 
+  const guide = { org, role, page, api, open: (link: Destination) => {
+    if (help && link.page === page && !link.resourceId) { setHelp(false); return; }
+    const unsaved = Array.from(document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+      'main form :is(input, textarea):not(dialog *)'
+    )).some(field => field.value !== (field.name === 'content' ? item?.content ?? '' : field.defaultValue));
+    if (help && unsaved &&
+        !confirm('Leave this page? Unsaved changes may be lost.')) return;
+    setHelp(false);
+    void go(link.page, org, link.resourceId);
+  }};
+  const guideKey = [me.id, org, role, revision, page].join('-');
   return <fieldset className="shell" data-tone={look.tone} style={look.style} disabled={busy}>
     <header>{brand}<div className="row">
       <button onClick={() => go('Account')}><span className="avatar">{me.name.slice(0,1).toUpperCase()}</span>{me.name}</button>
@@ -221,7 +243,8 @@ export default function Governance() {
         </select>}
         <nav>
           <button aria-current={page === 'Organisations'} onClick={() => go('Organisations')}><Building2/>Organisations {home.invites.length > 0 && <b>{home.invites.length}</b>}</button>
-          {current && tabs.map((tab, i) => {
+          {tabs.map((tab, i) => {
+            if (!current && tab !== 'Comm Guide') return null;
             const Icon = icons[i];
             return <button key={tab} aria-current={page === tab} onClick={() => go(tab)}><Icon/>{tab}</button>;
           })}
@@ -230,13 +253,17 @@ export default function Governance() {
       </aside>
       <main>
         <div className="row between">
-          <div><small>{tabs.some(t => t === page) ? current?.name + " · " + role : 'Community OS'}</small><h1>{page}</h1></div>
-          <button onClick={() => go(page, org, item?.id)}><RefreshCw/>Refresh</button>
+          <div><small>{current && tabs.some(t => t === page) ? current.name + " · " + role : 'Community OS'}</small><h1>{page}</h1></div>
+          <div className="row">
+            {page !== 'Comm Guide' && <button onClick={() => setHelp(true)} aria-haspopup="dialog"><LifeBuoy/>Ask OmniGuide</button>}
+            <button onClick={() => go(page, org, item?.id)}><RefreshCw/>Refresh</button>
+          </div>
         </div>
         {status}
         {home.invites.length > 0 && page !== 'Organisations' && <button onClick={() => go('Organisations')}>Review invitations ({home.invites.length})</button>}
         {page==='Account'&&look.panel}
-        {page==='Comm Guide'&&<Guide/>}
+        {help && <GuideDialog key={guideKey} {...guide} close={() => setHelp(false)}/>}
+        {page === 'Comm Guide' && <CommGuide key={guideKey} {...guide}/>}
         {overview&&current&&['Home','Goals','Diary','Messages','Acti-Roll'].includes(page)&&
           <Hub key={org+'-'+page+'-'+revision} org={org} owner={role==='Owner'} community={current.name} api={api} name={me.name} user={me.id} people={members} resources={overview.resources.length} page={page} open={next=>go(next)}/>}
         {page === 'Account' && <section>

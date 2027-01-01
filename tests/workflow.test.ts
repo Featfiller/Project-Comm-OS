@@ -222,3 +222,63 @@ test('Stale tabs cannot submit a diary note into another account',async t=>{
   await b.post('writeNote',{expectedUser:old.id,day:'2026-12-17',note:'stale draft'},401);
   assert.deepEqual(await b.post('journal'),[]);
 });
+
+test('Guide requires a current session and rejects role overrides and malformed inputs', async t => {
+  const { client } = await serve(t);
+  const a = client();
+  const question = 'How do I create an organisation?';
+  await a.post('guide', { question }, 401);
+  const user = await a.post('register', account('GuideUser'));
+  const start = await a.post('guide', { question, expectedUser: user.id });
+  assert.equal(start.role, null);
+  assert.ok(start.links.some((link: any) => link.page === 'Organisations'));
+  const { id: org } = await a.post('createOrg', { name: 'Garden' });
+  await a.post('guide', { org, question, expectedUser: user.id + 1 }, 401);
+  for (const input of [{}, { question: ' ' }, { question: 'x'.repeat(601) }, { question: 'a\0b' }, { question: 5 }])
+    await a.post('guide', { org, ...input }, 400);
+  for (const input of [{ org: 0 }, { roles: ['Owner'] }, { role: 'Owner' }, { user: user.id }, { unexpected: true }])
+    await a.post('guide', { org, question, ...input }, 400);
+});
+
+test('Guide rechecks organisation, role and resource visibility on each turn without storing prompts', async t => {
+  const { client, db } = await serve(t);
+  const a = client(), b = client();
+  await a.post('register', account('Founder'));
+  const member = await b.post('register', account('Helper'));
+  const { id: org } = await a.post('createOrg', { name: 'Summit' });
+  const other = (await a.post('createOrg', { name: 'Valley' })).id;
+  const ask = (question: string, previousId?: string) => b.post('guide', { org, question, previousId });
+  const invite = 'How do I invite someone?';
+  const find = 'Find resource: Alpine';
+  await b.post('guide', { org: other, question: find }, 403);
+  const { id: invitation } = await a.post('invite', { org, email: member.email, role: 'Administrator' });
+  await b.post('respond', { invite: invitation, accept: true });
+  const { id } = await a.post('createResource', { org, title: 'Alpine plan', content: 'Body stays private' });
+  await a.post('createResource', { org: other, title: 'Alpine valley', content: 'Separate workspace' });
+  const changes = () => db.prepare('SELECT total_changes() AS n').get()!.n;
+  const before = changes();
+  assert.equal((await ask('What is my role?')).role, 'Administrator');
+  assert.match((await ask('How many members do we have?')).answer, /\b2\b/);
+  const manager = await ask(invite);
+  assert.equal(manager.id, 'invite');
+  const matches = await ask(find);
+  assert.ok(matches.links.some((link: any) => link.page === 'Resources' && link.resourceId === id));
+  assert.doesNotMatch(JSON.stringify(matches), /Body stays private|Alpine valley/);
+  assert.equal(changes(), before);
+  const target = { org, user: member.id };
+  await a.post('role', { ...target, role: 'Viewer' });
+  const restricted = await ask(invite, manager.id);
+  assert.equal(restricted.role, 'Viewer');
+  assert.equal(restricted.id, 'invite-help');
+  assert.notEqual((await ask('repeat that', manager.id)).id, manager.id);
+  assert.doesNotMatch(JSON.stringify(await ask(find)), /Alpine plan/);
+  await a.post('share', { ...target, id });
+  assert.ok((await ask(find)).links.some((link: any) => link.resourceId === id));
+  await a.post('revoke', { ...target, id });
+  const revoked = await ask(find);
+  assert.ok(!revoked.links.some((link: any) => link.resourceId === id));
+  assert.doesNotMatch(JSON.stringify(revoked), /Alpine plan/);
+  await a.post('remove', target);
+  await b.post('guide', { org, question: find }, 403);
+  assert.doesNotMatch(JSON.stringify(db.prepare('SELECT * FROM audit_events').all()), /Find resource: Alpine/);
+});
